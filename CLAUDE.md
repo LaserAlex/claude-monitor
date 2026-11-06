@@ -1,20 +1,30 @@
-# CLAUDE.md - Development Guidelines
+# claude-monitor Fork — Dynamic Tray Icon Feature
 
-This document provides context for AI assistants working on this project.
+## Project
+This is a fork of xikxp1/claude-monitor, a Tauri 2 app (Rust backend, SvelteKit 5 frontend) that monitors Claude Max usage limits from a Windows system tray.
 
-## Project Overview
+## Feature Branch
+We're implementing a dynamic system tray icon that renders two horizontal progress bars showing 5-hour and 7-day usage pacing at a glance.
 
-Claude Monitor is a Tauri 2 desktop application that monitors Claude API usage. It runs in the system tray and displays usage statistics in a dashboard window.
+## Architecture Decisions
+- Icon rendering happens in Rust using raw RGBA pixel buffers (no external image crates beyond what Tauri already provides, unless needed)
+- The icon renderer is a pure function: usage data in → RGBA bytes out
+- Icon updates piggyback on the existing data refresh cycle
+- All rendering math (HSV interpolation, pixel layout) lives in a dedicated module: `src-tauri/src/tray_icon.rs`
 
-Always use `bun` commands instead of `npm` commands.
+## Icon Spec Summary
+- 32×32 icon: 2px amber border, 13px top bar (5h), 2px gap, 13px bottom bar (7d), 28px bar width
+- 16×16 icon: 1px border, 6px bars, 1px gap, 14px bar width
+- Bar color: HSV interpolation green→yellow→red based on pace delta
+- Unfilled portion: same hue, half brightness
+- Border color: Claude amber #D97706
+- Elapsed time marker: 1px white vertical line
+- Fallback: gray icon when data unavailable
 
-Always use `bun add <package>` to add a new frontend dependency. Don't edit `package.json` manually.
-Always use `cargo add <package>` in `src-tauri/` folder to add a new backend dependency. Don't edit `Cargo.toml` manually.
-
-Always use `bun run check` to check the code after making changes.
-
-Always consult PLAN.md to see the current state of the project and the planned features. Update PLAN.md as you make changes.
-Always consult ARCHITECTURE.md to see the current architecture of the project. Update ARCHITECTURE.md as you make changes.
+## Build & Test
+- `bun install` then `bun run tauri dev` for development
+- `cd src-tauri && cargo test` for Rust tests
+- `bun run test` for frontend tests
 
 ## Commands
 
@@ -25,6 +35,18 @@ bun run tauri build  # Build production app
 bun run lint         # Run Biome lint
 bun run check        # Type-check frontend
 ```
+
+## Development Rules
+
+Always use `bun` commands instead of `npm` commands.
+
+Always use `bun add <package>` to add a new frontend dependency. Don't edit `package.json` manually.
+Always use `cargo add <package>` in `src-tauri/` folder to add a new backend dependency. Don't edit `Cargo.toml` manually.
+
+Always use `bun run check` to check the code after making changes.
+
+Always consult PLAN.md to see the current state of the project and the planned features. Update PLAN.md as you make changes.
+Always consult ARCHITECTURE.md to see the current architecture of the project. Update ARCHITECTURE.md as you make changes.
 
 ## Type Generation
 
@@ -51,27 +73,9 @@ To add a new command:
 - Handle all Results, no unwrap in production code
 - Use `serde` for JSON serialization
 
-## Testing Strategy
-
-- **Frontend**: Vitest for unit tests, Playwright for e2e
-- **Backend**: Cargo test for Rust unit tests
-- **Integration**: Tauri's testing utilities
-
 ## Security Considerations
 
 - Never log or expose session tokens
 - Validate all API responses
 - Use CSP headers appropriately
 - Session tokens should only be stored in secure storage
-
-## Dependencies to Know
-
-### Frontend
-- `@tauri-apps/api` - Tauri IPC
-- `@tauri-apps/plugin-*` - Official Tauri plugins
-
-### Backend (Cargo.toml)
-- `tauri` - Core framework
-- `reqwest` - HTTP client (to add)
-- `serde`/`serde_json` - Serialization
-- `tokio` - Async runtime (via Tauri)

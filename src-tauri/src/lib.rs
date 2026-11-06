@@ -6,6 +6,7 @@ mod error;
 mod history;
 mod notifications;
 mod tray;
+mod tray_icon;
 mod types;
 mod validation;
 
@@ -18,7 +19,7 @@ use commands::{
     get_usage_history_by_range, get_usage_stats, refresh_now, save_credentials, set_auto_refresh,
     set_hourly_refresh, set_notification_settings,
 };
-use tray::create_tray;
+use tray::{create_tray, set_initial_tray_icon};
 use types::{AppState, AutoRefreshConfig, NotificationSettings, NotificationState};
 
 use specta_typescript::{BigIntExportBehavior, Typescript};
@@ -186,6 +187,9 @@ pub fn run() {
 
             // Create tray (required by NSPopover plugin which looks up tray by ID "main")
             create_tray(app.handle())?;
+
+            // Set the initial dynamic icon (gray fallback until first data refresh)
+            set_initial_tray_icon(app.handle());
 
             // Set activation policy to Accessory on macOS for proper tray app behavior
             #[cfg(target_os = "macos")]

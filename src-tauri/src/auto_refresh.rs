@@ -2,7 +2,7 @@ use crate::api::fetch_usage_from_api;
 use crate::error::AppError;
 use crate::history::save_usage_snapshot;
 use crate::notifications::{process_notifications, reset_notification_state_if_needed};
-use crate::tray::update_tray_tooltip;
+use crate::tray::{update_tray_icon, update_tray_tooltip};
 use crate::types::{AppState, UsageErrorEvent, UsageUpdateEvent};
 use chrono::{Timelike, Utc};
 use rand::Rng;
@@ -140,8 +140,9 @@ pub async fn do_fetch_and_emit(
 
     match fetch_usage_from_api(&org_id, &session_token).await {
         Ok(usage) => {
-            // Update tray tooltip
+            // Update tray tooltip and icon
             update_tray_tooltip(app, Some(&usage));
+            update_tray_icon(app, Some(&usage));
 
             // Save usage snapshot for analytics (ignore errors silently)
             let _ = save_usage_snapshot(&usage);
